@@ -140,9 +140,20 @@ export default function SystemResourcesView({
   const latest = activeMetrics[activeMetrics.length - 1] || { cpu: 0, memory: 0, activeTasks: 0, timestamp: '--:--' };
   
   // Calculate historical averages
-  const avgCpu = activeMetrics.length ? Math.round(activeMetrics.reduce((acc, m) => acc + m.cpu, 0) / activeMetrics.length) : 0;
-  const avgMem = activeMetrics.length ? Math.round(activeMetrics.reduce((acc, m) => acc + m.memory, 0) / activeMetrics.length) : 0;
-  const maxCpu = activeMetrics.length ? Math.max(...activeMetrics.map(m => m.cpu)) : 0;
+  // ⚡ Bolt: Memoize historical averages to prevent O(n) recalculations on unrelated re-renders
+  const { avgCpu, avgMem, maxCpu } = React.useMemo(() => {
+    if (activeMetrics.length === 0) {
+      return { avgCpu: 0, avgMem: 0, maxCpu: 0 };
+    }
+    const sumCpu = activeMetrics.reduce((acc, m) => acc + m.cpu, 0);
+    const sumMem = activeMetrics.reduce((acc, m) => acc + m.memory, 0);
+    const maxCpu = Math.max(...activeMetrics.map(m => m.cpu));
+    return {
+      avgCpu: Math.round(sumCpu / activeMetrics.length),
+      avgMem: Math.round(sumMem / activeMetrics.length),
+      maxCpu
+    };
+  }, [activeMetrics]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
