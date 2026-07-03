@@ -102,10 +102,29 @@ export default function App() {
       const diffOrder = oA - oB;
       if (diffOrder !== 0) return diffOrder;
 
-      // 4. Default to creation date descending
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      // 4. Default to creation date descending (lexical sort string comparison instead of expensive Date parse)
+      if (b.createdAt === a.createdAt) return 0;
+      return b.createdAt > a.createdAt ? 1 : -1;
     });
   }, [tasks]);
+
+  // Memoize task counts to avoid re-calculating them on every render
+  const taskCounts = React.useMemo(() => {
+    return {
+      active: sortedTasks.filter(t => t.status === 'pending' || t.status === 'running').length,
+      history: sortedTasks.filter(t => t.status === 'completed' || t.status === 'failed').length,
+      all: sortedTasks.length
+    };
+  }, [sortedTasks]);
+
+  // Memoize filtered tasks list to avoid O(N) array filter on every single render
+  const filteredTasks = React.useMemo(() => {
+    return sortedTasks.filter(t => {
+      if (queueFilter === 'active') return t.status === 'pending' || t.status === 'running';
+      if (queueFilter === 'history') return t.status === 'completed' || t.status === 'failed';
+      return true;
+    });
+  }, [sortedTasks, queueFilter]);
 
   const [devices, setDevices] = useState<SyncedDevice[]>([]);
   const [cloudBackup, setCloudBackup] = useState<SyncBackup | null>(null);
@@ -129,9 +148,8 @@ export default function App() {
   const [quickTaskPriority, setQuickTaskPriority] = useState<'critical' | 'high' | 'medium' | 'low'>('medium');
   const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
 
-  const commandPaletteResults = React.useMemo(() => {
-    const query = commandPaletteSearch.trim().toLowerCase();
-    
+  // Splitting allCommandItems from commandPaletteResults to avoid regenerating the entire list of actions and allocations on every keystroke
+  const allCommandItems = React.useMemo(() => {
     // Define structural search items
     const staticItems = [
       { id: 'nav-dashboard', category: 'Navigation', title: 'Navigate to Dashboard Hub', subtitle: 'View holographic cluster map and cpu execution metrics', action: () => { setActiveTab('dashboard'); setIsCommandPaletteOpen(false); showNotification('Swapped view: Operator Hub Dashboard'); } },
@@ -174,18 +192,22 @@ export default function App() {
       }
     }));
 
-    const allItems = [...staticItems, ...workflowItems, ...taskItems];
+    return [...staticItems, ...workflowItems, ...taskItems];
+  }, [workflows, tasks, encryptionPassphrase]);
+
+  const commandPaletteResults = React.useMemo(() => {
+    const query = commandPaletteSearch.trim().toLowerCase();
 
     if (!query) {
-      return allItems.slice(0, 10);
+      return allCommandItems.slice(0, 10);
     }
 
-    return allItems.filter(item => 
+    return allCommandItems.filter(item =>
       item.title.toLowerCase().includes(query) || 
       item.category.toLowerCase().includes(query) ||
       (item.subtitle && item.subtitle.toLowerCase().includes(query))
     );
-  }, [commandPaletteSearch, workflows, tasks, encryptionPassphrase]);
+  }, [commandPaletteSearch, allCommandItems]);
 
   // Interface controls
   const [activeTab, setActiveTab] = useState<'dashboard' | 'terminal' | 'agents' | 'workflows' | 'sync' | 'billing'>('dashboard');
@@ -853,11 +875,7 @@ export default function App() {
                     {/* Filter tabs */}
                     <div className="flex items-center gap-1 bg-slate-950 p-0.5 rounded-lg border border-slate-850/85">
                       {(['active', 'history', 'all'] as const).map((tab) => {
-                        const count = sortedTasks.filter(t => {
-                          if (tab === 'active') return t.status === 'pending' || t.status === 'running';
-                          if (tab === 'history') return t.status === 'completed' || t.status === 'failed';
-                          return true;
-                        }).length;
+                        const count = taskCounts[tab];
 
                         const labels = {
                           active: 'Active Queue',
@@ -885,23 +903,14 @@ export default function App() {
 
                   <div className="space-y-3.5 max-h-[380px] overflow-y-auto pr-1">
                     {/* Filtered tasks */}
-                    {sortedTasks.filter(t => {
-                      if (queueFilter === 'active') return t.status === 'pending' || t.status === 'running';
-                      if (queueFilter === 'history') return t.status === 'completed' || t.status === 'failed';
-                      return true;
-                    }).length === 0 ? (
+                    {filteredTasks.length === 0 ? (
                       <div className="text-center py-8 bg-slate-950/40 rounded-xl border border-dashed border-slate-850 flex flex-col items-center justify-center space-y-2">
                         <History className="w-6 h-6 text-slate-700 animate-pulse" />
                         <div className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">Queue Stack Empty</div>
                         <p className="text-[9px] text-slate-600 max-w-[200px]">No pipelines current in this status state.</p>
                       </div>
                     ) : (
-                      sortedTasks
-                        .filter(t => {
-                          if (queueFilter === 'active') return t.status === 'pending' || t.status === 'running';
-                          if (queueFilter === 'history') return t.status === 'completed' || t.status === 'failed';
-                          return true;
-                        })
+                      filteredTasks
                         .map((t) => {
                           const isActive = t.status === 'pending' || t.status === 'running';
                           const isDragged = draggedTaskId === t.id;
