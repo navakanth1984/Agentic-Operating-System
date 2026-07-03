@@ -1,0 +1,4 @@
+
+## 2024-06-25 - React Component Re-render Bottlenecks in App.tsx
+**Learning:** Found multiple instances where the entire task list was being filtered multiple times inside JSX (calculating queue counts + rendering queue list) during EVERY single render phase. Furthermore, `commandPaletteResults` concatenated and re-filtered static arrays alongside dynamic arrays on every keystroke. Finally, parsing `new Date()` within an array sort operation inside a frequently evaluated `useMemo` is computationally expensive for large lists.
+**Action:** When filtering data inside React components for display, group independent evaluations via `useMemo`. Never `.filter()` large state arrays repeatedly within the same functional component's render method; calculate it once and reuse it. Rely on fast lexical string comparison (e.g., ISO 8601 strings) for sorting whenever possible, avoiding Date objects parsing overhead on the hot path.
