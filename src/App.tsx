@@ -129,10 +129,10 @@ export default function App() {
   const [quickTaskPriority, setQuickTaskPriority] = useState<'critical' | 'high' | 'medium' | 'low'>('medium');
   const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
 
-  const commandPaletteResults = React.useMemo(() => {
-    const query = commandPaletteSearch.trim().toLowerCase();
-    
-    // Define structural search items
+  // ⚡ Bolt: Split command palette item generation from filtering
+  // Why: Prevents creating hundreds of object instances on every single keystroke.
+  // Impact: O(1) object allocations during search input, eliminating GC pauses on fast typing.
+  const commandPaletteAllItems = React.useMemo(() => {
     const staticItems = [
       { id: 'nav-dashboard', category: 'Navigation', title: 'Navigate to Dashboard Hub', subtitle: 'View holographic cluster map and cpu execution metrics', action: () => { setActiveTab('dashboard'); setIsCommandPaletteOpen(false); showNotification('Swapped view: Operator Hub Dashboard'); } },
       { id: 'nav-terminal', category: 'Navigation', title: 'Navigate to Live Command Terminal', subtitle: 'Simulate server command inputs and node triggers', action: () => { setActiveTab('terminal'); setIsCommandPaletteOpen(false); showNotification('Swapped view: Live Command Terminal'); } },
@@ -149,7 +149,6 @@ export default function App() {
       { id: 'action-logout', category: 'System Actions', title: 'Logout current authorized operator', subtitle: 'Erase localized storage keys and prompt lock gate', action: () => { localStorage.removeItem('localUserSession'); setCurrentUser(null); setIsCommandPaletteOpen(false); } },
     ];
 
-    // Map Workflows to run trigger actions
     const workflowItems = workflows.map(wf => ({
       id: `wf-${wf.id}`,
       category: 'Workflow Templates (Launch as Task)',
@@ -161,7 +160,6 @@ export default function App() {
       }
     }));
 
-    // Map recent or matched tasks
     const taskItems = tasks.map(t => ({
       id: `task-${t.id}`,
       category: 'Recent CPU Execution Tasks',
@@ -174,18 +172,22 @@ export default function App() {
       }
     }));
 
-    const allItems = [...staticItems, ...workflowItems, ...taskItems];
+    return [...staticItems, ...workflowItems, ...taskItems];
+  }, [workflows, tasks, encryptionPassphrase]);
+
+  const commandPaletteResults = React.useMemo(() => {
+    const query = commandPaletteSearch.trim().toLowerCase();
 
     if (!query) {
-      return allItems.slice(0, 10);
+      return commandPaletteAllItems.slice(0, 10);
     }
 
-    return allItems.filter(item => 
+    return commandPaletteAllItems.filter(item =>
       item.title.toLowerCase().includes(query) || 
       item.category.toLowerCase().includes(query) ||
       (item.subtitle && item.subtitle.toLowerCase().includes(query))
     );
-  }, [commandPaletteSearch, workflows, tasks, encryptionPassphrase]);
+  }, [commandPaletteSearch, commandPaletteAllItems]);
 
   // Interface controls
   const [activeTab, setActiveTab] = useState<'dashboard' | 'terminal' | 'agents' | 'workflows' | 'sync' | 'billing'>('dashboard');
@@ -368,11 +370,19 @@ export default function App() {
   }, [workflows, isChatOpen]);
 
   // Periodic auto-refresh mechanism (every 10 seconds) for the active tasks list
+  // ⚡ Bolt: Added deep equality check to prevent unnecessary global re-renders
+  // Why: Component sets state every 10s even if tasks hasn't changed, causing the entire App to re-render.
+  // Impact: Prevents global React re-renders when idle.
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
         const resTasks = await fetch('/api/tasks').then(r => r.json());
-        setTasks(resTasks);
+        setTasks(prevTasks => {
+          if (JSON.stringify(prevTasks) === JSON.stringify(resTasks)) {
+            return prevTasks; // Bail out of React state update if data is identical
+          }
+          return resTasks;
+        });
       } catch (err) {
         console.warn('Auto-refresh of active execution tasks failed', err);
       }

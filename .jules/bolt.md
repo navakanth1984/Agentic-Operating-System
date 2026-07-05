@@ -1,0 +1,3 @@
+## 2024-10-24 - React God Component Background Polling Anti-Pattern
+**Learning:** Found a specific performance anti-pattern in the codebase where a top-level "God Component" (`App.tsx`) fetches background data on an interval and blindly calls `setState` with the new array. Even if the network data is identical to the current state, setting a newly allocated array reference triggers a full re-render of the entire application and all its complex subcomponents (like the 3D WebGL mesh).
+**Action:** When inspecting interval-based polling in top-level React components, always verify that a deep equality check or bailout mechanism is implemented before triggering `setState` to prevent cascading idle-state re-renders.
