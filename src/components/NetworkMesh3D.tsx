@@ -28,7 +28,11 @@ interface NetworkMesh3DProps {
   isSpiking?: boolean;
 }
 
-export default function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: NetworkMesh3DProps) {
+// ⚡ Bolt Optimization: Wrap component in React.memo to prevent unnecessary re-renders when parent state updates.
+// The God Component (App.tsx) frequently updates task queues, which would normally cascade down and trigger
+// heavy math/canvas operations here.
+// Impact: Eliminates expensive continuous re-renders of the 3D projection algorithms.
+const NetworkMesh3D = React.memo(function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: NetworkMesh3DProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -637,4 +641,6 @@ export default function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: Ne
       </div>
     </div>
   );
-}
+});
+
+export default NetworkMesh3D;

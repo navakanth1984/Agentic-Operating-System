@@ -44,7 +44,10 @@ const generateInitialMinutes = (count: number) => {
   return list;
 };
 
-export default function SystemResourcesView({
+// ⚡ Bolt Optimization: Wrap component in React.memo to prevent unnecessary re-renders when parent state updates.
+// The Recharts LineChart is heavy to re-calculate and re-draw.
+// Impact: Eliminates expensive continuous re-renders of the chart SVGs when unrelated state in App.tsx changes.
+const SystemResourcesView = React.memo(function SystemResourcesView({
   metrics,
   onSimulateSpike,
   onRefreshMetrics,
@@ -578,4 +581,6 @@ export default function SystemResourcesView({
       </div>
     </div>
   );
-}
+});
+
+export default SystemResourcesView;
