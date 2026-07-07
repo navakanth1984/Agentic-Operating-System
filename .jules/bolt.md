@@ -1,0 +1,3 @@
+## 2024-07-08 - App.tsx God Component and Cascading Re-renders
+**Learning:** The frontend uses a 'God Component' (`App.tsx`) that manages global state, including a 10s task polling interval and metric streaming. Because `App.tsx` re-renders frequently, any expensive child components (like `NetworkMesh3D`) that are not strictly memoized will also re-render repeatedly, causing severe CPU spikes and poor performance.
+**Action:** When working on expensive, complex UI components in this application (like canvas or 3D renderings), always wrap them in `React.memo` (and memoize their props using `useMemo` or `useCallback` where applicable) to prevent cascading idle-state re-renders driven by the top-level `App.tsx`.

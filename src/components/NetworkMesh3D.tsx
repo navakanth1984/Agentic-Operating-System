@@ -28,7 +28,10 @@ interface NetworkMesh3DProps {
   isSpiking?: boolean;
 }
 
-export default function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: NetworkMesh3DProps) {
+// ⚡ Bolt: Wrapped this heavy canvas 3D component in React.memo
+// Why: App.tsx frequently updates state (like tasks polling every 10s), which triggers full re-renders
+// Impact: Prevents expensive 3D recalculations and high CPU usage when parent state changes but props don't.
+const NetworkMesh3D = React.memo(function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: NetworkMesh3DProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -637,4 +640,6 @@ export default function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: Ne
       </div>
     </div>
   );
-}
+});
+
+export default NetworkMesh3D;
