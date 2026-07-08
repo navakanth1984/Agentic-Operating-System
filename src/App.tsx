@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Cpu,
   Monitor,
@@ -121,6 +121,11 @@ export default function App() {
   const [syncKeyFingerprint, setSyncKeyFingerprint] = useState('');
   const [notif, setNotif] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
 
+  const showNotification = useCallback((message: string, type: 'success' | 'info' | 'error' = 'success') => {
+    setNotif({ message, type });
+    setTimeout(() => setNotif(null), 4000);
+  }, []);
+
   // Keyboard shortcut, Quick-Create task, and Command Palette states
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [commandPaletteSearch, setCommandPaletteSearch] = useState('');
@@ -228,16 +233,16 @@ export default function App() {
     }
   };
 
-  const handleRefreshSystemMetrics = async () => {
+  const handleRefreshSystemMetrics = useCallback(async () => {
     try {
       const res = await fetch('/api/system-resources').then(r => r.json());
       setSystemMetrics(res);
     } catch (err) {
       console.warn('Failed to refresh system metrics', err);
     }
-  };
+  }, []);
 
-  const handleSimulateSystemSpike = async () => {
+  const handleSimulateSystemSpike = useCallback(async () => {
     try {
       const response = await fetch('/api/system-resources/simulate', { method: 'POST' });
       if (response.ok) {
@@ -248,17 +253,12 @@ export default function App() {
     } catch (err) {
       console.warn('Spike simulation request failed', err);
     }
-  };
+  }, [showNotification]); // No other deps needed as setSystemMetrics comes from useState
 
   useEffect(() => {
     refreshAllData();
     deriveFingerprint(encryptionPassphrase);
   }, []);
-
-  const showNotification = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
-    setNotif({ message, type });
-    setTimeout(() => setNotif(null), 4000);
-  };
 
   const deriveFingerprint = async (pass: string) => {
     if (!pass) {
