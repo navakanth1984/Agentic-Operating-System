@@ -1,0 +1,3 @@
+## 2026-07-11 - [App.tsx "God Component" Architecture Bottleneck]
+**Learning:** The frontend heavily relies on a top-level 'God Component' (`App.tsx`) to manage global state. Features like auto-refresh polling (fetching tasks every 10 seconds) cause state updates at the root level, which forces cascading re-renders down the entire component tree. This is a critical performance anti-pattern specific to this architecture.
+**Action:** Strict memoization (useMemo, React.memo) and deep equality checks must be applied to all expensive child components (like 3D canvases, large lists, or complex charts) to prevent them from needlessly re-rendering during idle-state polling updates from `App.tsx`.
