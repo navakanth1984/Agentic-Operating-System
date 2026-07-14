@@ -1,0 +1,3 @@
+## 2026-07-14 - Prevent cascading re-renders in God Component architecture
+**Learning:** The application uses a God Component (`App.tsx`) with polling intervals (e.g., fetching tasks every 10s), which triggers full DOM tree re-renders. Expensive child components like `NetworkMesh3D` (which spins up heavy Canvas/requestAnimationFrame logic) are re-rendered needlessly when unrelated state (like task queues) updates.
+**Action:** Always wrap heavy visual components (Canvas, Charts) with `React.memo` when they rely solely on primitive props (`agentsCount`, `isSpiking`), completely shielding them from parent polling cycles.
