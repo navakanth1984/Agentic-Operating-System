@@ -1,0 +1,3 @@
+## 2026-07-15 - [God Component Cascading Re-renders]
+**Learning:** [The frontend heavily relies on a top-level 'God Component' (`App.tsx`) to manage global state. This causes expensive child components like `NetworkMesh3D` (which runs a heavy `<canvas>` render loop) to re-render constantly on every minor global state change (e.g. the 10-second polling interval in `App.tsx` updating tasks).]
+**Action:** [Strict memoization (useMemo, React.memo) and deep equality checks are critical to prevent cascading idle-state re-renders of expensive child components. Next time, always wrap pure heavy leaf components with React.memo() when dealing with God Component architectures.]
