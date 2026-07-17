@@ -1,0 +1,3 @@
+## 2024-05-24 - God Component Architectural Re-renders
+**Learning:** This codebase relies on a central `App.tsx` component that frequently re-renders due to rapid polling and UI interactions (drag & drop, typing). This architecture can inadvertently cause massive performance drops if complex downstream components (like `NetworkMesh3D` canvas and `SystemResourcesView` Recharts) are forced to re-render constantly.
+**Action:** Always strictly memoize expensive UI components using `React.memo` (and sometimes custom equality functions for unstable callback props) to shield them from the central App's continuous state updates.
