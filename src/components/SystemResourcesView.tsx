@@ -44,7 +44,7 @@ const generateInitialMinutes = (count: number) => {
   return list;
 };
 
-export default function SystemResourcesView({
+const SystemResourcesView = React.memo(function SystemResourcesView({
   metrics,
   onSimulateSpike,
   onRefreshMetrics,
@@ -578,4 +578,10 @@ export default function SystemResourcesView({
       </div>
     </div>
   );
-}
+}, (prevProps, nextProps) => {
+  // Only re-render if metrics array reference changes (assumes immutable updates)
+  // We explicitly ignore onSimulateSpike and onRefreshMetrics as they change on every render of App.tsx
+  return prevProps.metrics === nextProps.metrics;
+});
+
+export default SystemResourcesView;
