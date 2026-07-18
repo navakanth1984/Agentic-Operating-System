@@ -1,0 +1,3 @@
+## 2024-05-18 - App.tsx "God Component" Architecture Anti-Pattern
+**Learning:** The frontend heavily relies on a top-level 'God Component' (`App.tsx`) to manage global state (like command palette input `commandPaletteSearch` which triggers renders on every keystroke). Because child components like `NetworkMesh3D` (Canvas) and `SystemResourcesView` (Recharts) are not memoized, they re-render on every state update in `App.tsx`, destroying performance and causing frame drops.
+**Action:** Always strictly memoize (`React.memo`) expensive child components (canvas, charts, large lists) when they are mounted under a God Component, and ensure their props (like functions) are wrapped in `React.useCallback` to prevent breaking memoization due to reference inequality.
