@@ -1,0 +1,3 @@
+## 2024-07-20 - Memoizing Expensive Components Under a 'God Component'
+**Learning:** The frontend heavily relies on a top-level 'God Component' (`App.tsx`) to manage global state. The state auto-refreshes every 10 seconds (e.g. for background task execution sync), which triggers cascading re-renders across all child components, even those with primitive props that haven't changed.
+**Action:** Always strictly memoize expensive child components (like `NetworkMesh3D` canvas components) with `React.memo` and use deep equality checks when necessary to prevent idle-state cascading re-renders from the `App.tsx` component.
