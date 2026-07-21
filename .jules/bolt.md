@@ -1,0 +1,3 @@
+## 2026-07-21 - [Top-Level State Updates Trigger Cascading Renders]
+**Learning:** The application heavily relies on `App.tsx` as a "God Component" to manage global state (e.g. systemMetrics). Without proper memoization, frequent state updates to system metrics cascade down and needlessly re-render extremely expensive children like `NetworkMesh3D`, which only takes primitive props (`agentsCount`, `isSpiking`).
+**Action:** Always wrap heavy child components with `React.memo` (and use `useMemo`/`useCallback` for reference props) when they are mounted under a God Component that handles high-frequency state updates.
