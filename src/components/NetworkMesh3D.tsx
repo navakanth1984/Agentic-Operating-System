@@ -28,7 +28,7 @@ interface NetworkMesh3DProps {
   isSpiking?: boolean;
 }
 
-export default function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: NetworkMesh3DProps) {
+const NetworkMesh3D = function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: NetworkMesh3DProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -638,3 +638,8 @@ export default function NetworkMesh3D({ agentsCount = 3, isSpiking = false }: Ne
     </div>
   );
 }
+
+// Optimization: Wrapped in React.memo to prevent expensive 3D canvas re-renders.
+// Since App.tsx manages global state and updates frequently (e.g. systemMetrics polling),
+// this ensures the heavy NetworkMesh3D only re-renders when its specific props change.
+export default React.memo(NetworkMesh3D);

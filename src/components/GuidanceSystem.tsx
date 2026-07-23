@@ -78,7 +78,7 @@ interface GuidanceSystemProps {
   showNotification: (message: string, type?: 'success' | 'info' | 'error') => void;
 }
 
-export default function GuidanceSystem({
+const GuidanceSystem = function GuidanceSystem({
   activeTab,
   setActiveTab,
   isChatOpen,
@@ -621,3 +621,7 @@ export default function GuidanceSystem({
     </>
   );
 }
+
+// Optimization: Wrapped in React.memo to prevent unnecessary re-renders of this overlay component.
+// It relies on showNotification which is now stable thanks to useCallback in App.tsx.
+export default React.memo(GuidanceSystem);
